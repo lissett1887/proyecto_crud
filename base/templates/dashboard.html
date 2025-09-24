@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h1>¡Hola, {{ usuario.nombre|capitalize }}!</h1>
+
+    <!-- Formulario para crear una nueva cita -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form action="/citas/agregar" method="POST" class="row g-3">
+                <div class="col-md-10">
+                    <input type="text" name="cita" class="form-control" placeholder="Escribe tu cita aquí..." required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-success w-100">Publicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <h2>Mis Citas Favoritas</h2>
+    <div class="row">
+        {% if citas_favoritas and citas_favoritas|length > 0 %}
+            {% for cita in citas_favoritas %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 border-success shadow-sm">
+                    <div class="card-body">
+                        <p class="card-text">"{{ cita.cita }}" - por <strong>{{ cita.autor.split(' ')[0]|capitalize }} {{ cita.autor.split(' ')[1]|capitalize }}</strong></p>
+                        <p class="text-muted small">Publicado el: {{ cita.creado_en | format_date }}</p>
+                        <hr>
+                        <button type="button" class="btn btn-outline-danger btn-sm me-2" onclick="removerFavorito({{ cita.id }}, this)">Remover de Favoritos</button>
+<script>
+function removerFavorito(citaId, btn) {
+    fetch(`/citas/remover_favorito/${citaId}`, {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        credentials: 'same-origin'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Remueve la tarjeta de la cita favorita
+            let card = btn.closest('.col-md-6');
+            if(card) card.remove();
+            // Recargar la página para actualizar ambas listas
+            location.reload();
+        } else {
+            alert('No se pudo remover de favoritos.');
+        }
+    });
+}
+</script>
+                        {% if cita.autor_id == session.get('usuario_id') %}
+                        <a href="/citas/editar/{{ cita.id }}" class="btn btn-warning btn-sm me-2">Editar</a>
+                        <a href="/citas/borrar/{{ cita.id }}" class="btn btn-danger btn-sm">Borrar</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="col-12">
+            <p class="alert alert-info">No tienes citas favoritas aún.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <h2>Citas Disponibles</h2>
+    <div class="row">
+        {% for cita in citas %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <p class="card-text">"{{ cita.cita }}" - por <strong>{{ cita.autor.split(' ')[0]|capitalize }} {{ cita.autor.split(' ')[1]|capitalize }}</strong></p>
+                    <p class="text-muted small">Publicado el: {{ cita.creado_en | format_date }}</p>
+                    <hr>
+                    <a href="/citas/agregar_favorito/{{ cita.id }}" class="btn btn-primary btn-sm me-2">Añadir a Favoritos</a>
+                    {% if cita.autor_id == session.get('usuario_id') %}
+                    <a href="/citas/editar/{{ cita.id }}" class="btn btn-warning btn-sm me-2">Editar</a>
+                    <a href="/citas/borrar/{{ cita.id }}" class="btn btn-danger btn-sm">Borrar</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <p class="alert alert-info">No hay citas disponibles para mostrar.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
